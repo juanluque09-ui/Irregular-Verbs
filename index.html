@@ -1,0 +1,645 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Arcade Irregular Verbs — PS/PP/Meaning</title>
+  <style>
+    :root{
+      --bg:#050813;
+      --panel:#0b1538;
+      --panel2:#080f27;
+      --neon:#37f6ff;
+      --neon2:#b6ff5f;
+      --danger:#ff4d6d;
+      --warning:#ffd166;
+      --text:#e9f3ff;
+      --muted:#9db3d1;
+      --shadow: 0 18px 55px rgba(0,0,0,.6);
+      --radius: 18px;
+      --grid: rgba(55,246,255,.08);
+      --scan: rgba(55,246,255,.12);
+    }
+
+    *{ box-sizing:border-box; }
+
+    body{
+      margin:0;
+      min-height:100svh;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, "Noto Sans", sans-serif;
+      color:var(--text);
+      background:
+        radial-gradient(950px 600px at 18% 8%, rgba(55,246,255,.18), transparent 56%),
+        radial-gradient(950px 600px at 82% 12%, rgba(182,255,95,.14), transparent 58%),
+        radial-gradient(800px 600px at 60% 92%, rgba(255,77,109,.12), transparent 56%),
+        linear-gradient(180deg, #030511, var(--bg));
+      overflow-x:hidden;
+    }
+
+    .bg-grid{
+      position:fixed;
+      inset:0;
+      background:
+        linear-gradient(var(--grid) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+      background-size: 38px 38px;
+      mask-image: radial-gradient(circle at 50% 20%, rgba(0,0,0,1) 0%, rgba(0,0,0,.75) 40%, rgba(0,0,0,.25) 72%, rgba(0,0,0,0) 100%);
+      opacity:.65;
+      pointer-events:none;
+      animation: drift 10s linear infinite;
+    }
+    @keyframes drift{ from{ transform:translateY(0);} to{ transform:translateY(38px);} }
+
+    .scanline{
+      position:fixed;
+      inset:-30% 0;
+      background: linear-gradient(to bottom, transparent 0%, var(--scan) 50%, transparent 100%);
+      opacity:.25;
+      pointer-events:none;
+      animation: scan 6.5s linear infinite;
+    }
+    @keyframes scan{ 0%{ transform: translateY(-35%);} 100%{ transform: translateY(35%);} }
+
+    .wrap{ position:relative; max-width:980px; margin:0 auto; padding:clamp(14px,3vw,26px); }
+
+    header{ display:flex; align-items:flex-start; justify-content:space-between; gap:14px; margin-top:6px; margin-bottom:16px; }
+
+    .brand{ display:flex; flex-direction:column; gap:6px; }
+
+    .title{ font-weight:800; letter-spacing:.5px; font-size:clamp(22px,3.4vw,34px); line-height:1.05; text-shadow:0 0 18px rgba(55,246,255,.2); }
+    .subtitle{ color:var(--muted); font-size:clamp(12px,1.8vw,14px); }
+
+    .hud{ display:flex; gap:10px; flex-wrap:wrap; justify-content:flex-end; }
+
+    .chip{ background:linear-gradient(180deg, rgba(11,21,56,.85), rgba(8,15,39,.85)); border:1px solid rgba(55,246,255,.25); border-radius:999px; padding:10px 12px; box-shadow:var(--shadow); display:flex; align-items:center; gap:10px; min-width:140px; }
+    .chip .k{ color:var(--muted); font-size:12px; letter-spacing:.4px; text-transform:uppercase; white-space:nowrap; }
+    .chip .v{ font-weight:800; font-variant-numeric:tabular-nums; letter-spacing:.4px; }
+
+    .panel{ background:linear-gradient(180deg, rgba(11,21,56,.86), rgba(8,15,39,.86)); border:1px solid rgba(55,246,255,.26); border-radius:18px; box-shadow:var(--shadow); overflow:hidden; position:relative; }
+    .panel::before{ content:""; position:absolute; inset:0; background:radial-gradient(700px 220px at 50% 0%, rgba(55,246,255,.10), transparent 60%); pointer-events:none; }
+
+    .panel-inner{ padding:clamp(16px,3vw,26px); }
+    .row{ display:grid; grid-template-columns:1.15fr .85fr; gap:16px; align-items:stretch; }
+
+    @media (max-width:820px){ .row{ grid-template-columns:1fr; } .chip{ min-width:132px; } }
+
+    .arena{ display:flex; flex-direction:column; gap:14px; }
+
+    .prompt{ background:linear-gradient(180deg, rgba(5,9,19,.55), rgba(5,9,19,.25)); border:1px solid rgba(55,246,255,.18); border-radius:16px; padding:14px; }
+    .prompt-top{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px; }
+
+    .badge{ display:inline-flex; align-items:center; gap:8px; padding:7px 10px; border-radius:999px; border:1px solid rgba(182,255,95,.30); background:rgba(182,255,95,.08); font-size:12px; color:var(--neon2); letter-spacing:.3px; }
+    .mini{ color:var(--muted); font-size:12px; white-space:nowrap; }
+
+    .verb{ font-weight:900; letter-spacing:.6px; text-transform:lowercase; font-size:clamp(30px,5vw,52px); line-height:1.05; margin:6px 0 2px; text-shadow:0 0 22px rgba(55,246,255,.18); }
+    .hint{ color:var(--muted); font-size:13px; line-height:1.3; }
+
+    .choices{ display:grid; grid-template-columns:1fr; gap:10px; margin-top:8px; }
+
+    .btn{ width:100%; text-align:left; padding:13px 14px; border-radius:16px; border:1px solid rgba(55,246,255,.22); background:linear-gradient(180deg, rgba(10,18,44,.78), rgba(6,10,26,.78)); color:var(--text); cursor:pointer; box-shadow:0 10px 28px rgba(0,0,0,.40); transition:transform .08s ease, border-color .12s ease, filter .12s ease; position:relative; overflow:hidden; outline:none; }
+    .btn:hover{ filter:brightness(1.06); border-color:rgba(55,246,255,.45); }
+    .btn:active{ transform:translateY(1px) scale(.995); }
+    .btn:focus-visible{ box-shadow:0 0 0 3px rgba(55,246,255,.25), 0 10px 28px rgba(0,0,0,.40); }
+
+    .btn .line1{ display:flex; align-items:center; justify-content:space-between; gap:10px; font-weight:800; letter-spacing:.25px; }
+    .btn .triplet{ display:flex; flex-wrap:wrap; gap:10px; align-items:baseline; margin-top:6px; color:var(--muted); font-size:13px; }
+
+    .pill{ display:inline-flex; gap:6px; align-items:center; padding:5px 9px; border-radius:999px; border:1px solid rgba(55,246,255,.18); background:rgba(55,246,255,.06); white-space:nowrap; }
+    .key{ font-weight:900; color:var(--neon); background:rgba(55,246,255,.08); border:1px solid rgba(55,246,255,.25); border-radius:10px; padding:2px 8px; font-size:12px; letter-spacing:.3px; }
+
+    .btn.good{ border-color:rgba(182,255,95,.55); background:linear-gradient(180deg, rgba(16,42,25,.70), rgba(8,18,12,.78)); }
+    .btn.bad{ border-color:rgba(255,77,109,.55); background:linear-gradient(180deg, rgba(54,12,22,.70), rgba(20,7,12,.80)); }
+
+    .side{ display:flex; flex-direction:column; gap:12px; }
+
+    .controls{ background:linear-gradient(180deg, rgba(5,9,19,.55), rgba(5,9,19,.25)); border:1px solid rgba(55,246,255,.18); border-radius:16px; padding:14px; display:flex; flex-direction:column; gap:10px; }
+    .control-row{ display:flex; gap:10px; flex-wrap:wrap; }
+
+    .small-btn{ flex:1 1 140px; border-radius:14px; border:1px solid rgba(55,246,255,.22); background:linear-gradient(180deg, rgba(10,18,44,.78), rgba(6,10,26,.78)); color:var(--text); padding:10px 12px; cursor:pointer; font-weight:800; letter-spacing:.2px; box-shadow:0 10px 28px rgba(0,0,0,.40); transition:filter .12s ease, transform .08s ease, border-color .12s ease; }
+    .small-btn:hover{ filter:brightness(1.06); border-color:rgba(55,246,255,.45); }
+    .small-btn:active{ transform:translateY(1px) scale(.995); }
+
+    .toggle{ display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 12px; border-radius:14px; border:1px solid rgba(55,246,255,.18); background:rgba(55,246,255,.05); color:var(--muted); font-size:13px; }
+    .toggle input{ width:18px; height:18px; accent-color:var(--neon); }
+
+    .log{ background:linear-gradient(180deg, rgba(5,9,19,.55), rgba(5,9,19,.25)); border:1px solid rgba(55,246,255,.18); border-radius:16px; padding:14px; }
+    .log h3{ margin:0 0 8px; font-size:13px; letter-spacing:.35px; text-transform:uppercase; color:var(--muted); }
+    .log .msg{ margin:0; min-height:50px; line-height:1.35; color:var(--text); font-size:14px; }
+    .log .msg .ok{ color:var(--neon2); font-weight:900; }
+    .log .msg .no{ color:var(--danger); font-weight:900; }
+
+    .footer{ margin-top:14px; color:var(--muted); font-size:12px; display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+
+    .shake{ animation:shake .25s ease; }
+    @keyframes shake{ 0%,100%{ transform:translateX(0);} 25%{ transform:translateX(-4px);} 50%{ transform:translateX(4px);} 75%{ transform:translateX(-2px);} }
+
+    .pop{ animation:pop .22s ease; }
+    @keyframes pop{ 0%{ transform:scale(.98);} 60%{ transform:scale(1.02);} 100%{ transform:scale(1);} }
+
+    .sr-only{ position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+
+    @media (max-width:420px){ .chip{ padding:9px 10px; min-width:120px; } .btn{ padding:12px; } .prompt{ padding:12px; } .controls, .log{ padding:12px; } }
+  </style>
+</head>
+<body>
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="scanline" aria-hidden="true"></div>
+
+  <main class="wrap">
+    <header>
+      <div class="brand">
+        <div class="title">Arcade Irregular Verbs</div>
+        <div class="subtitle">Choose the correct option: <b>Past Simple</b> + <b>Past Participle</b> + <b>Meaning</b>. (Keys 1–3)</div>
+      </div>
+      <div class="hud" aria-label="Scoreboard">
+        <div class="chip"><span class="k">Score</span><span class="v" id="score">0</span></div>
+        <div class="chip"><span class="k">Streak</span><span class="v" id="streak">0</span></div>
+        <div class="chip"><span class="k">Best</span><span class="v" id="best">0</span></div>
+      </div>
+    </header>
+
+    <section class="panel" aria-label="Game">
+      <div class="panel-inner">
+        <div class="row">
+          <div class="arena">
+            <div class="prompt" id="promptBox">
+              <div class="prompt-top">
+                <span class="badge" id="round">ROUND 1</span>
+                <span class="mini" id="modeLabel">Mode: Classic</span>
+              </div>
+              <div class="hint">Infinitive (base form):</div>
+              <div class="verb" id="infinitive">—</div>
+              <div class="hint" id="extraHint">Select the correct combination.</div>
+            </div>
+
+            <div class="choices" id="choices" role="group" aria-label="Options">
+              <button class="btn" data-i="0" id="btn0">
+                <div class="line1"><span>Option A</span><span class="key">1</span></div>
+                <div class="triplet">
+                  <span class="pill" id="a_ps">PS: —</span>
+                  <span class="pill" id="a_pp">PP: —</span>
+                  <span class="pill" id="a_m">Meaning: —</span>
+                </div>
+              </button>
+
+              <button class="btn" data-i="1" id="btn1">
+                <div class="line1"><span>Option B</span><span class="key">2</span></div>
+                <div class="triplet">
+                  <span class="pill" id="b_ps">PS: —</span>
+                  <span class="pill" id="b_pp">PP: —</span>
+                  <span class="pill" id="b_m">Meaning: —</span>
+                </div>
+              </button>
+
+              <button class="btn" data-i="2" id="btn2">
+                <div class="line1"><span>Option C</span><span class="key">3</span></div>
+                <div class="triplet">
+                  <span class="pill" id="c_ps">PS: —</span>
+                  <span class="pill" id="c_pp">PP: —</span>
+                  <span class="pill" id="c_m">Meaning: —</span>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          <aside class="side">
+            <div class="controls" aria-label="Controls">
+              <div class="control-row">
+                <button class="small-btn" id="newBtn">New Round</button>
+                <button class="small-btn" id="resetBtn">Reset</button>
+              </div>
+              <label class="toggle">
+                <span><b>Time Attack Mode</b> (8s)</span>
+                <input type="checkbox" id="timerToggle" />
+              </label>
+              <label class="toggle">
+                <span><b>Hard Mode</b> (similar distractors)</span>
+                <input type="checkbox" id="hardToggle" />
+              </label>
+              <div class="toggle" aria-label="Help">
+                <span>Tip: Keyboard <b>1</b>, <b>2</b>, <b>3</b> · <b>N</b> new · <b>R</b> reset</span>
+              </div>
+            </div>
+
+            <div class="log" aria-label="Messages">
+              <h3>Arcade Log</h3>
+              <p class="msg" id="msg">Press <b>New Round</b> to start. 🚀</p>
+              <p class="sr-only" aria-live="polite" id="ariaLive"></p>
+            </div>
+
+            <div class="footer">
+              <span>✅ +10 correct | ❌ −5 wrong</span>
+              <span>Fast, visual, and slightly addictive.</span>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // ========= DATA =========
+    // Edit the list freely. m = meaning.
+    const VERBS = [
+      {inf:"be", ps:"was/were", pp:"been", m:"ser / estar"},
+      {inf:"begin", ps:"began", pp:"begun", m:"empezar"},
+      {inf:"break", ps:"broke", pp:"broken", m:"romper"},
+      {inf:"bring", ps:"brought", pp:"brought", m:"traer"},
+      {inf:"build", ps:"built", pp:"built", m:"construir"},
+      {inf:"buy", ps:"bought", pp:"bought", m:"comprar"},
+      {inf:"catch", ps:"caught", pp:"caught", m:"atrapar"},
+      {inf:"choose", ps:"chose", pp:"chosen", m:"elegir"},
+      {inf:"come", ps:"came", pp:"come", m:"venir"},
+      {inf:"cost", ps:"cost", pp:"cost", m:"costar"},
+      {inf:"cut", ps:"cut", pp:"cut", m:"cortar"},
+      {inf:"do", ps:"did", pp:"done", m:"hacer"},
+      {inf:"draw", ps:"drew", pp:"drawn", m:"dibujar"},
+      {inf:"drink", ps:"drank", pp:"drunk", m:"beber"},
+      {inf:"drive", ps:"drove", pp:"driven", m:"conducir"},
+      {inf:"eat", ps:"ate", pp:"eaten", m:"comer"},
+      {inf:"fall", ps:"fell", pp:"fallen", m:"caer"},
+      {inf:"feel", ps:"felt", pp:"felt", m:"sentir"},
+      {inf:"find", ps:"found", pp:"found", m:"encontrar"},
+      {inf:"fly", ps:"flew", pp:"flown", m:"volar"},
+      {inf:"forget", ps:"forgot", pp:"forgotten", m:"olvidar"},
+      {inf:"get", ps:"got", pp:"got/gotten", m:"conseguir / obtener"},
+      {inf:"give", ps:"gave", pp:"given", m:"dar"},
+      {inf:"go", ps:"went", pp:"gone", m:"ir"},
+      {inf:"grow", ps:"grew", pp:"grown", m:"crecer"},
+      {inf:"have", ps:"had", pp:"had", m:"tener"},
+      {inf:"hear", ps:"heard", pp:"heard", m:"oír"},
+      {inf:"hold", ps:"held", pp:"held", m:"sostener"},
+      {inf:"keep", ps:"kept", pp:"kept", m:"mantener"},
+      {inf:"know", ps:"knew", pp:"known", m:"saber / conocer"},
+      {inf:"leave", ps:"left", pp:"left", m:"dejar / irse"},
+      {inf:"lose", ps:"lost", pp:"lost", m:"perder"},
+      {inf:"make", ps:"made", pp:"made", m:"hacer"},
+      {inf:"meet", ps:"met", pp:"met", m:"conocer / reunirse"},
+      {inf:"pay", ps:"paid", pp:"paid", m:"pagar"},
+      {inf:"put", ps:"put", pp:"put", m:"poner"},
+      {inf:"read", ps:"read", pp:"read", m:"leer"},
+      {inf:"run", ps:"ran", pp:"run", m:"correr"},
+      {inf:"say", ps:"said", pp:"said", m:"decir"},
+      {inf:"see", ps:"saw", pp:"seen", m:"ver"},
+      {inf:"send", ps:"sent", pp:"sent", m:"enviar"},
+      {inf:"sing", ps:"sang", pp:"sung", m:"cantar"},
+      {inf:"sit", ps:"sat", pp:"sat", m:"sentarse"},
+      {inf:"sleep", ps:"slept", pp:"slept", m:"dormir"},
+      {inf:"speak", ps:"spoke", pp:"spoken", m:"hablar"},
+      {inf:"stand", ps:"stood", pp:"stood", m:"estar de pie"},
+      {inf:"take", ps:"took", pp:"taken", m:"tomar / coger"},
+      {inf:"think", ps:"thought", pp:"thought", m:"pensar"},
+      {inf:"wear", ps:"wore", pp:"worn", m:"llevar (ropa)"},
+      {inf:"write", ps:"wrote", pp:"written", m:"escribir"}
+    ];
+
+    // ========= STATE =========
+    const els = {
+      score: document.getElementById('score'),
+      streak: document.getElementById('streak'),
+      best: document.getElementById('best'),
+      infinitive: document.getElementById('infinitive'),
+      msg: document.getElementById('msg'),
+      aria: document.getElementById('ariaLive'),
+      round: document.getElementById('round'),
+      promptBox: document.getElementById('promptBox'),
+      modeLabel: document.getElementById('modeLabel'),
+      extraHint: document.getElementById('extraHint'),
+      timerToggle: document.getElementById('timerToggle'),
+      hardToggle: document.getElementById('hardToggle'),
+      buttons: [
+        document.getElementById('btn0'),
+        document.getElementById('btn1'),
+        document.getElementById('btn2')
+      ],
+      pills: {
+        a: {ps: document.getElementById('a_ps'), pp: document.getElementById('a_pp'), m: document.getElementById('a_m')},
+        b: {ps: document.getElementById('b_ps'), pp: document.getElementById('b_pp'), m: document.getElementById('b_m')},
+        c: {ps: document.getElementById('c_ps'), pp: document.getElementById('c_pp'), m: document.getElementById('c_m')},
+      },
+      newBtn: document.getElementById('newBtn'),
+      resetBtn: document.getElementById('resetBtn')
+    };
+
+    const BEST_KEY = 'arcade_irregular_best_v2';
+
+    let score = 0;
+    let streak = 0;
+    let best = Number(localStorage.getItem(BEST_KEY) || 0);
+    let round = 0;
+
+    let current = null;
+    let options = [];
+    let correctIndex = -1;
+    let locked = false;
+
+    let timerId = null;
+    let timeLeft = 0;
+    const TIMER_SECONDS = 8;
+
+    const randInt = (n) => Math.floor(Math.random() * n);
+
+    function isValidVerb(v){
+      return !!v && typeof v === 'object'
+        && typeof v.inf === 'string' && v.inf.trim().length
+        && typeof v.ps === 'string' && v.ps.trim().length
+        && typeof v.pp === 'string' && v.pp.trim().length
+        && typeof v.m === 'string' && v.m.trim().length;
+    }
+
+    function validateDataOrThrow(){
+      if(!Array.isArray(VERBS)) throw new Error('VERBS must be an array');
+      if(VERBS.length < 3) throw new Error('You need at least 3 verbs in VERBS.');
+      const bad = VERBS.filter(v => !isValidVerb(v));
+      if(bad.length) throw new Error('Invalid verbs detected in VERBS. Each object must contain: inf, ps, pp, m (strings).');
+    }
+
+    function pickRandomVerb(exceptInf=null){
+      let v;
+      let guard = 0;
+      do {
+        v = VERBS[randInt(VERBS.length)];
+        guard += 1;
+        if(guard > 1000) throw new Error('pickRandomVerb guard triggered. Check VERBS.');
+      } while (exceptInf && v.inf === exceptInf);
+      return v;
+    }
+
+    function shuffle(arr){
+      const a = arr.slice();
+      for(let i=a.length-1;i>0;i--){
+        const j = Math.floor(Math.random()*(i+1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function pickDistractorsHard(correct){
+      const pool = VERBS.filter(v => v.inf !== correct.inf);
+      if(pool.length < 2){
+        const d1 = pickRandomVerb(correct.inf);
+        let d2 = pickRandomVerb(correct.inf);
+        while(d2.inf === d1.inf) d2 = pickRandomVerb(correct.inf);
+        return [d1, d2];
+      }
+
+      const end2 = (s) => (s || '').slice(-2);
+      const simScore = (v) => {
+        let s = 0;
+        if(v.inf[0] === correct.inf[0]) s += 2;
+        if(end2(v.ps) === end2(correct.ps)) s += 1;
+        if(end2(v.pp) === end2(correct.pp)) s += 1;
+        if(v.ps.length === correct.ps.length) s += 0.5;
+        return s;
+      };
+
+      const ranked = pool
+        .map(v => ({v, s: simScore(v)}))
+        .sort((a,b)=> b.s - a.s)
+        .slice(0, Math.min(12, pool.length))
+        .map(x=>x.v)
+        .filter(Boolean);
+
+      if(ranked.length < 2){
+        const d1 = pool[randInt(pool.length)];
+        let d2 = pool[randInt(pool.length)];
+        while(d2.inf === d1.inf) d2 = pool[randInt(pool.length)];
+        return [d1, d2];
+      }
+
+      const d1 = ranked[randInt(ranked.length)];
+      let d2;
+      do {
+        d2 = ranked[randInt(ranked.length)];
+      } while (d2 && d2.inf === d1.inf);
+
+      return [d1, d2];
+    }
+
+    function setMessage(html, ariaText=null){
+      els.msg.innerHTML = html;
+      els.aria.textContent = ariaText || els.msg.textContent;
+    }
+
+    function updateHud(){
+      els.score.textContent = String(score);
+      els.streak.textContent = String(streak);
+      els.best.textContent = String(best);
+      els.round.textContent = `ROUND ${Math.max(1, round)}`;
+
+      const bits = [];
+      bits.push(els.timerToggle.checked ? 'Time Attack' : 'Classic');
+      if(els.hardToggle.checked) bits.push('Hard');
+      els.modeLabel.textContent = `Mode: ${bits.join(' + ')}`;
+
+      els.extraHint.textContent = els.timerToggle.checked
+        ? `Answer before time runs out. ⏱️ ${timeLeft}s`
+        : 'Select the correct combination.';
+    }
+
+    function paintOptions(){
+      els.buttons.forEach(b => b.classList.remove('good','bad'));
+      const maps = [els.pills.a, els.pills.b, els.pills.c];
+      for(let i=0;i<3;i++){
+        const opt = options[i];
+        maps[i].ps.textContent = `PS: ${opt?.ps ?? '—'}`;
+        maps[i].pp.textContent = `PP: ${opt?.pp ?? '—'}`;
+        maps[i].m.textContent  = `Meaning: ${opt?.m ?? '—'}`;
+      }
+    }
+
+    function stopTimer(){ if(timerId){ clearInterval(timerId); timerId = null; } }
+
+    function startTimer(){
+      stopTimer();
+      timeLeft = TIMER_SECONDS;
+      updateHud();
+      timerId = setInterval(() => {
+        timeLeft -= 1;
+        updateHud();
+        if(timeLeft <= 0){
+          stopTimer();
+          if(!locked) handleAnswer(-1, true);
+        }
+      }, 1000);
+    }
+
+    function lockButtons(v){ locked = v; els.buttons.forEach(b => b.disabled = v); }
+    function pulse(el){ el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
+    function shake(el){ el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
+
+    function buildOptionsForCurrent(){
+      if(!isValidVerb(current)) throw new Error('Invalid current verb.');
+
+      let d1, d2;
+      if(els.hardToggle.checked){ [d1, d2] = pickDistractorsHard(current); }
+      else {
+        d1 = pickRandomVerb(current.inf);
+        d2 = pickRandomVerb(current.inf);
+        while(d2.inf === d1.inf) d2 = pickRandomVerb(current.inf);
+      }
+
+      const raw = [current, d1, d2].filter(isValidVerb);
+      const uniq = [];
+      const seen = new Set();
+      for(const v of raw){ if(!seen.has(v.inf)){ uniq.push(v); seen.add(v.inf); } }
+
+      const pool = VERBS.filter(v => v.inf !== current.inf);
+      while(uniq.length < 3){
+        const cand = pool[randInt(pool.length)];
+        if(isValidVerb(cand) && !seen.has(cand.inf)){ uniq.push(cand); seen.add(cand.inf); }
+      }
+
+      options = shuffle(uniq);
+      correctIndex = options.findIndex(v => v.inf === current.inf);
+      if(correctIndex < 0){ options[0] = current; correctIndex = 0; }
+    }
+
+    function newRound(){
+      stopTimer(); lockButtons(false);
+      round += 1;
+      current = pickRandomVerb();
+      els.infinitive.textContent = current.inf;
+
+      try { buildOptionsForCurrent(); }
+      catch (err){
+        console.error(err);
+        lockButtons(true);
+        setMessage(`⚠️ <span class="no">Data error</span>: ${String(err.message || err)}<br>Check the <b>VERBS</b> list (must contain ≥ 3 valid verbs).`);
+        paintOptions(); updateHud(); return;
+      }
+
+      paintOptions(); pulse(els.promptBox);
+      setMessage('Choose the correct option (1, 2 or 3).', 'New round. Choose an option.');
+
+      if(els.timerToggle.checked) startTimer();
+      else { timeLeft = TIMER_SECONDS; updateHud(); }
+    }
+
+    function applyScore(isCorrect){
+      if(isCorrect){ score += 10; streak += 1; }
+      else { score = Math.max(0, score - 5); streak = 0; }
+      if(score > best){ best = score; localStorage.setItem(BEST_KEY, String(best)); }
+      updateHud();
+    }
+
+    function handleAnswer(index, timedOut=false){
+      if(locked) return;
+
+      if(!Array.isArray(options) || options.length !== 3 || correctIndex < 0 || correctIndex > 2){
+        console.warn('Invalid internal state. Rebuilding round…');
+        setMessage('⚠️ Invalid internal state. Rebuilding round…');
+        return newRound();
+      }
+
+      const correct = options[correctIndex];
+      if(!isValidVerb(correct)){
+        console.warn('Invalid correct answer. Rebuilding round…');
+        setMessage('⚠️ Internal error. Rebuilding round…');
+        return newRound();
+      }
+
+      lockButtons(true); stopTimer();
+      const isCorrect = index === correctIndex;
+      applyScore(isCorrect);
+
+      els.buttons.forEach((b, i) => {
+        if(i === correctIndex) b.classList.add('good');
+        else if(i === index) b.classList.add('bad');
+      });
+
+      if(isCorrect){
+        setMessage(`✅ <span class="ok">Correct!</span> <b>${correct.inf}</b> → <b>${correct.ps}</b> / <b>${correct.pp}</b> — <i>${correct.m}</i>.`, 'Correct.');
+        pulse(els.promptBox);
+      } else {
+        const lead = timedOut ? '⏱️ <span class="no">Time’s up!</span>' : '❌ <span class="no">Not quite…</span>';
+        setMessage(`${lead}<br>✅ Correct answer: <b>${correct.ps}</b> / <b>${correct.pp}</b> — <i>${correct.m}</i>.`, 'Incorrect.');
+        shake(els.promptBox);
+      }
+
+      window.setTimeout(() => newRound(), 900);
+    }
+
+    function resetGame(){
+      stopTimer(); score = 0; streak = 0; round = 0;
+      current = null; options = []; correctIndex = -1;
+      lockButtons(false);
+
+      els.infinitive.textContent = '—';
+      [els.pills.a, els.pills.b, els.pills.c].forEach(m => {
+        m.ps.textContent = 'PS: —';
+        m.pp.textContent = 'PP: —';
+        m.m.textContent  = 'Meaning: —';
+      });
+      els.buttons.forEach(b => b.classList.remove('good','bad'));
+
+      setMessage('Reset. Press <b>New Round</b> to start. 🕹️');
+      timeLeft = TIMER_SECONDS;
+      updateHud();
+    }
+
+    function assert(cond, msg){ if(!cond) throw new Error(msg); }
+
+    function runSelfTests(){
+      validateDataOrThrow();
+
+      const sample = VERBS[0];
+      const [d1, d2] = pickDistractorsHard(sample);
+      assert(isValidVerb(d1) && isValidVerb(d2), 'pickDistractorsHard must return valid verbs');
+      assert(d1.inf !== d2.inf, 'pickDistractorsHard must return distinct distractors');
+      assert(d1.inf !== sample.inf && d2.inf !== sample.inf, 'Distractors must not be the correct verb');
+
+      for(let i=0;i<50;i++){
+        current = pickRandomVerb();
+        buildOptionsForCurrent();
+        assert(Array.isArray(options) && options.length === 3, 'options must have 3 elements');
+        assert(options.every(isValidVerb), 'all options must be valid');
+        assert(new Set(options.map(v=>v.inf)).size === 3, 'options must have unique infinitives');
+        assert(correctIndex >= 0 && correctIndex <= 2, 'correctIndex must be between 0 and 2');
+        assert(options[correctIndex].inf === current.inf, 'correct option must match current verb');
+      }
+
+      console.info('✅ Self-tests passed');
+      return true;
+    }
+
+    els.buttons.forEach((btn) => btn.addEventListener('click', () => handleAnswer(Number(btn.dataset.i))));
+    els.newBtn.addEventListener('click', newRound);
+    els.resetBtn.addEventListener('click', resetGame);
+
+    els.timerToggle.addEventListener('change', () => {
+      stopTimer();
+      setMessage('Mode updated. Press <b>New Round</b> to continue.');
+      updateHud();
+    });
+
+    els.hardToggle.addEventListener('change', () => {
+      setMessage('Difficulty updated. Press <b>New Round</b> to continue.');
+      updateHud();
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if(e.repeat) return;
+      if(e.key === '1') return handleAnswer(0);
+      if(e.key === '2') return handleAnswer(1);
+      if(e.key === '3') return handleAnswer(2);
+      if(e.key.toLowerCase() === 'n') return newRound();
+      if(e.key.toLowerCase() === 'r') return resetGame();
+    });
+
+    (function init(){
+      els.best.textContent = String(best);
+      timeLeft = TIMER_SECONDS;
+
+      try { runSelfTests(); updateHud(); resetGame(); }
+      catch (err){
+        console.error('❌ Self-tests failed:', err);
+        lockButtons(true);
+        els.newBtn.disabled = true;
+        setMessage(`⚠️ <span class="no">Cannot start</span>: ${String(err.message || err)}<br>Check the <b>VERBS</b> list and reload the page.`, 'Game cannot start.');
+        updateHud();
+      }
+    })();
+  </script>
+</body>
+</html>
